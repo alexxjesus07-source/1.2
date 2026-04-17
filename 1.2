@@ -1,0 +1,88 @@
+import streamlit as st
+import pandas as pd
+
+# CONFIGURACIÓN
+st.set_page_config(page_title="Optimización Última Milla", layout="wide")
+
+# ESTILO VISUAL
+st.markdown("""
+    <style>
+    .main {
+        background-color: #f5f7fa;
+    }
+    h1 {
+        color: #0a3d62;
+    }
+    .stButton>button {
+        background-color: #0a3d62;
+        color: white;
+        border-radius: 8px;
+    }
+    </style>
+""", unsafe_allow_html=True)
+
+# TÍTULO
+st.title("🚚 Optimización de Última Milla")
+st.markdown("Simulación básica de distribución y costos logísticos")
+
+# SIDEBAR
+st.sidebar.header("⚙️ Parámetros")
+
+costo_km = st.sidebar.number_input("Costo por km ($)", value=15.0)
+capacidad = st.sidebar.number_input("Capacidad del vehículo (kg)", value=1000)
+pedidos = st.sidebar.number_input("Número de pedidos", min_value=1, value=5)
+
+# DATOS DE CLIENTES
+st.subheader("📍 Datos de entrega")
+
+data = {
+    "Cliente": [f"C{i+1}" for i in range(pedidos)],
+    "Distancia (km)": [i*2 + 1 for i in range(pedidos)],
+    "Demanda (kg)": [100 + i*50 for i in range(pedidos)]
+}
+
+df = pd.DataFrame(data)
+
+# EDITABLE
+df = st.data_editor(df, use_container_width=True)
+
+# CÁLCULOS
+st.subheader("📊 Cálculos")
+
+df["Costo entrega ($)"] = df["Distancia (km)"] * costo_km
+df["Carga acumulada (kg)"] = df["Demanda (kg)"].cumsum()
+
+# VALIDACIÓN CAPACIDAD
+df["Exceso"] = df["Carga acumulada (kg)"] > capacidad
+
+# RESULTADOS
+st.subheader("📦 Resultados de distribución")
+
+st.dataframe(df, use_container_width=True)
+
+# COSTO TOTAL
+costo_total = df["Costo entrega ($)"].sum()
+
+st.markdown("---")
+st.subheader("💰 Resultado Final")
+
+col1, col2 = st.columns(2)
+
+with col1:
+    st.metric("Costo total", f"${costo_total:,.2f}")
+
+with col2:
+    if df["Exceso"].any():
+        st.error("⚠️ Se excede la capacidad del vehículo")
+    else:
+        st.success("✅ Ruta viable sin exceder capacidad")
+
+# EXPLICACIÓN
+st.markdown("---")
+st.subheader("🧠 Interpretación")
+
+st.markdown("""
+- Se calcula el costo de entrega en función de la distancia.
+- Se acumula la carga para verificar la capacidad del vehículo.
+- Si se excede la capacidad, la ruta no es viable.
+""")
